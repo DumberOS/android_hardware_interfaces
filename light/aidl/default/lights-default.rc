@@ -1,5 +1,9 @@
-service vendor.light-default /vendor/bin/hw/android.hardware.lights-service.example
+service vendor.light-default /system/bin/hw/android.hardware.lights-service.example
     class hal
-    user nobody
-    group nobody
-    shutdown critical
+    interface aidl/android.hardware.light.ILights/default
+    user system
+    group system
+
+on init
+    chmod 0666 /sys/class/leds/mt6370_pmu_led1/brightness
+    chmod 0666 /sys/class/leds/lcd-backlight/brightness

@@ -54,6 +54,8 @@ use std::fs;
 use std::io::Write;
 
 const KEYPAD_BACKLIGHT_PATH: &str = "/sys/class/leds/mt6370_pmu_led1/brightness";
+const KEYPAD_BACKLIGHT_PATH2: &str = "/proc/gpio3";
+const KEYPAD_BACKLIGHT_PATH3: &str = "/sys/class/leds/button-backlight/brightness";
 const SCREEN_BACKLIGHT_PATH: &str = "/sys/class/leds/lcd-backlight/brightness";
 
 fn compute_brightness(color: i32) -> u8 {
@@ -74,21 +76,19 @@ fn compute_brightness(color: i32) -> u8 {
     brightness as u8
 }
 
-fn write_backlight(value: u8) {
-    if let Ok(mut file) = fs::OpenOptions::new().write(true).open(KEYPAD_BACKLIGHT_PATH) {
-        if value > 0 {
-          let _ = write!(file, "{}", 6);
-        } else {
-          let _ = write!(file, "{}", 0);
-        }
-    } else {
-        log::warn!("Failed to open keypad backlight path");
-    }
-    if let Ok(mut file) = fs::OpenOptions::new().write(true).open(SCREEN_BACKLIGHT_PATH) {
+fn write_led_value(path: &str, value: u8) {
+    if let Ok(mut file) = fs::OpenOptions::new().write(true).open(path) {
         let _ = write!(file, "{}", value);
     } else {
-        log::warn!("Failed to open screen backlight path");
+        log::warn!("Failed to open keypad backlight path: {}", path);
     }
+}
+
+fn write_backlight(value: u8) {
+    write_led_value(KEYPAD_BACKLIGHT_PATH, if value > 0 { 6 } else { 0 });
+    write_led_value(KEYPAD_BACKLIGHT_PATH2, if value > 0 { 1 } else { 0 });
+    write_led_value(KEYPAD_BACKLIGHT_PATH3, if value > 0 { 1 } else { 0 });
+    write_led_value(SCREEN_BACKLIGHT_PATH, value);
 }
 
 impl Default for LightsService {

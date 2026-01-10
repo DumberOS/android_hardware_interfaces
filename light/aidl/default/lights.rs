@@ -101,7 +101,7 @@ impl Default for LightsService {
         let lights = vec![
             HwLight { id: 1, ordinal: 1, r#type: LightType::BACKLIGHT },
             HwLight { id: 2, ordinal: 2, r#type: LightType::NOTIFICATIONS },
-//            HwLight { id: 2, ordinal: 2, r#type: LightType::BATTERY },
+            HwLight { id: 3, ordinal: 3, r#type: LightType::KEYBOARD },
         ];
         Self::new(lights)
     }
@@ -116,12 +116,15 @@ impl ILights for LightsService {
             light.state = brightness;
             if light.hw_light.r#type == LightType::BACKLIGHT {
                 write_screen_backlight(brightness);
+            } else {
+                let mut key_brightness = 0;
+                for (id, state) in states.iter() {
+                    if *id == 2 || *id == 3 {
+                        key_brightness = cmp::max(key_brightness, state.state);
+                    }
+                }
+                write_key_backlight(key_brightness);
             }
-            let mut key_brightness = 0;
-            for (_id, state) in states.iter() {
-                key_brightness = cmp::max(key_brightness, state.state);
-            }
-            write_key_backlight(key_brightness);
             Ok(())
         } else {
             Err(Status::new_exception(ExceptionCode::UNSUPPORTED_OPERATION, None))
